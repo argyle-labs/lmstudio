@@ -1,13 +1,9 @@
-//! Dynamic (subprocess) entrypoint for the lmstudio plugin.
-//!
-//! Builds the typed `Plugin` and serves it over the orca socket. The plugin is
-//! a `[[bin]]`, owns no runtime, and reaches orca only through the socket.
 plugin_toolkit::instrument::bootstrap!();
-use lmstudio::LmstudioBackend;
-use plugin_toolkit::plugin::Plugin;
 
 fn main() -> plugin_toolkit::anyhow::Result<()> {
-    Plugin::named("lmstudio")
-        .service(LmstudioBackend::new("lmstudio"))
+    plugin_toolkit::plugin::PluginServer::named(lmstudio::NAME, plugin_toolkit::plugin_version!())
+        .service(lmstudio::Lmstudio)
+        .model_backend(lmstudio::Lmstudio)
+        .instance_config::<lmstudio::LmstudioInstance>()
         .serve()
 }
