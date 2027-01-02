@@ -1,13 +1,13 @@
-use plugin_toolkit::anyhow::{Context, Result, anyhow, bail};
-use plugin_toolkit::contract::BoxFuture;
+use plugin_toolkit::anyhow::{anyhow, bail, Context, Result};
 use plugin_toolkit::contract::config::OrcaEnv;
 use plugin_toolkit::contract::model_backend::{
     CatalogQuery, ChatReply, ChatStop, ModelBackendProvider, ModelOffer, PromptMessage,
     PromptRequest, TaskKind,
 };
+use plugin_toolkit::contract::BoxFuture;
 use plugin_toolkit::contract::ToolCall;
 use plugin_toolkit::http::Client;
-use plugin_toolkit::instances::{InstanceConfig, instances};
+use plugin_toolkit::instances::{instances, InstanceConfig};
 use plugin_toolkit::json::JsonRpcValue;
 use plugin_toolkit::prelude::orca;
 use plugin_toolkit::serde_json::{self, json};
@@ -102,7 +102,13 @@ struct WireFunction {
     arguments: String,
 }
 
-#[orca::object(deserialize_only, no_schema, no_clone, default, rename_all = "snake_case")]
+#[orca::object(
+    deserialize_only,
+    no_schema,
+    no_clone,
+    default,
+    rename_all = "snake_case"
+)]
 struct Usage {
     #[orca(default)]
     prompt_tokens: u32,
@@ -125,7 +131,9 @@ fn wire_messages(request: &PromptRequest) -> Vec<JsonRpcValue> {
     let mut out = vec![json!({"role": "system", "content": request.system})];
     for message in &request.messages {
         match message {
-            PromptMessage::User { content } => out.push(json!({"role": "user", "content": content})),
+            PromptMessage::User { content } => {
+                out.push(json!({"role": "user", "content": content}))
+            }
             PromptMessage::Assistant { text, tool_calls } => {
                 let calls: Vec<JsonRpcValue> = tool_calls
                     .iter()
@@ -139,9 +147,9 @@ fn wire_messages(request: &PromptRequest) -> Vec<JsonRpcValue> {
                     .collect();
                 out.push(json!({"role": "assistant", "content": text, "tool_calls": calls}));
             }
-            PromptMessage::ToolResults { results } => out.extend(results.iter().map(|r| {
-                json!({"role": "tool", "tool_call_id": r.tool_use_id, "content": r.content})
-            })),
+            PromptMessage::ToolResults { results } => out.extend(results.iter().map(
+                |r| json!({"role": "tool", "tool_call_id": r.tool_use_id, "content": r.content}),
+            )),
         }
     }
     out
